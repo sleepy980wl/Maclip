@@ -39,11 +39,10 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.should_release == 'true'
-    # macos-15 runners were unavailable twice in a row (2026-12-03: the
-    # build job sat queued ~15 min and was cancelled with 0 steps, twice).
-    # Try the older macos-14 pool instead; the project targets macOS 14.0
-    # and Swift 5.9, so Xcode 15's toolchain is sufficient.
-    runs-on: macos-14
+    # macos-15 was unavailable twice (queued ~15 min, cancelled, 0 steps)
+    # and macos-14 was cancelled in 1 s (label likely retired). Fall back
+    # to macos-latest, the label GitHub always maintains.
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
