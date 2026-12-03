@@ -39,7 +39,11 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.should_release == 'true'
-    runs-on: macos-15
+    # macos-15 runners were unavailable twice in a row (2026-12-03: the
+    # build job sat queued ~15 min and was cancelled with 0 steps, twice).
+    # Try the older macos-14 pool instead; the project targets macOS 14.0
+    # and Swift 5.9, so Xcode 15's toolchain is sufficient.
+    runs-on: macos-14
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -50,10 +54,12 @@ jobs:
           if [ -n "$XCODE_16" ]; then
             echo "Selecting $XCODE_16"
             sudo xcode-select --switch "$XCODE_16"
+          else
+            echo "No Xcode 16 found, using default toolchain"
+            xcodebuild -version
           fi
           sw_vers
           xcode-select -p
-          xcodebuild -version
           swiftc --version
 
       - name: Build Maclip.app
