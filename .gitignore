@@ -1,0 +1,5 @@
+dist/
+.build/
+*.dmg
+.DS_Store
+*.swp
