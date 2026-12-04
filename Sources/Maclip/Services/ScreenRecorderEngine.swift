@@ -576,7 +576,7 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate {
 
         switch type {
         case .screen:
-            guard let attachmentsArray = CMSampleBufferGetSampleBufferAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],
+            guard let attachmentsArray = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],
                   let attachments = attachmentsArray.first,
                   let statusRaw = attachments[SCStreamFrameInfo.status] as? Int,
                   let status = SCFrameStatus(rawValue: statusRaw),
