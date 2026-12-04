@@ -39,12 +39,10 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.should_release == 'true'
-    # macos-latest maps to the macos-26 arm64 pool, which GitHub's own
-    # annotations say is capacity-constrained ("not acquired by Runner of
-    # type hosted even after multiple attempts"). Community discussion
-    # #211885 reports macos-15 picking up a runner instantly where
-    # macos-latest failed repeatedly, so pin to macos-15.
-    runs-on: macos-15
+    # macos-15 failed to get a runner 3 times in a row (18:05 was the only
+    # success in 8 attempts); try macos-latest (macos-26 arm64 pool) again.
+    # Allocation is intermittent on both pools, so alternate when one stalls.
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
