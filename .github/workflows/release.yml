@@ -39,10 +39,12 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.should_release == 'true'
-    # macos-15 was unavailable twice (queued ~15 min, cancelled, 0 steps)
-    # and macos-14 was cancelled in 1 s (label likely retired). Fall back
-    # to macos-latest, the label GitHub always maintains.
-    runs-on: macos-latest
+    # macos-latest maps to the macos-26 arm64 pool, which GitHub's own
+    # annotations say is capacity-constrained ("not acquired by Runner of
+    # type hosted even after multiple attempts"). Community discussion
+    # #211885 reports macos-15 picking up a runner instantly where
+    # macos-latest failed repeatedly, so pin to macos-15.
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
