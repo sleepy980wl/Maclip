@@ -54,10 +54,39 @@ final class AppController: NSObject {
     private func setupStatusBarItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
-            button.image = NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Maclip")
+            button.image = menuBarIcon(recording: false, paused: false)
+                ?? NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Maclip")
         }
         self.statusItem = item
         rebuildStatusMenu()
+    }
+
+    /// Menu bar icon built from the app icon (the cat), with a small state dot:
+    /// red while recording, green while paused. Falls back to nil if the app icon is unavailable.
+    private func menuBarIcon(recording: Bool, paused: Bool) -> NSImage? {
+        guard let appIcon = NSApp.applicationIconImage else { return nil }
+        let points = NSSize(width: 18, height: 18)
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 36, pixelsHigh: 36,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ) else { return nil }
+        rep.size = points
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        appIcon.draw(in: NSRect(origin: .zero, size: points))
+        if recording {
+            // White ring + colored dot at the bottom-right corner.
+            NSColor.white.setFill()
+            NSBezierPath(ovalIn: NSRect(x: 11, y: 0, width: 7, height: 7)).fill()
+            (paused ? NSColor.systemGreen : NSColor.systemRed).setFill()
+            NSBezierPath(ovalIn: NSRect(x: 12, y: 1, width: 5, height: 5)).fill()
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let image = NSImage(size: points)
+        image.addRepresentation(rep)
+        image.isTemplate = false
+        return image
     }
 
     private func rebuildStatusMenu() {
@@ -498,16 +527,10 @@ final class AppController: NSObject {
 
     private func updateMenuBarIcon(recording: Bool, paused: Bool) {
         guard let button = statusItem?.button else { return }
-        if recording && paused {
-            button.image = NSImage(systemSymbolName: "pause.circle.fill", accessibilityDescription: "Paused")
-            button.contentTintColor = .systemGreen
-        } else if recording {
-            button.image = NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Recording")
-            button.contentTintColor = .systemRed
-        } else {
-            button.image = NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Maclip")
-            button.contentTintColor = nil
-        }
+        button.image = menuBarIcon(recording: recording, paused: paused)
+            ?? NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Maclip")
+        // Full-color app icon: no tint.
+        button.contentTintColor = nil
     }
 
     // MARK: - Devices & Tools

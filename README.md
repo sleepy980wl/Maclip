@@ -1,4 +1,4 @@
-# Maclip（原生轻量 macOS 录屏与直播演示工具 v1.2.1）
+# Maclip（原生轻量 macOS 录屏与直播演示工具 v1.2.2）
 
 基于纯原生 **Swift 5.9 + SwiftUI + AppKit + ScreenCaptureKit + AVFoundation** 构建，零第三方依赖。
 

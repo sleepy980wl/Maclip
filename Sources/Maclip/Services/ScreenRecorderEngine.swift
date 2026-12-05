@@ -466,24 +466,46 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         writer.movieFragmentInterval = CMTime(seconds: 2.0, preferredTimescale: 600)
 
+        // HEVC (H.265) keeps the same visual quality at roughly half the bitrate of H.264,
+        // so recordings come out ~50% smaller. Hardware-encoded on Apple Silicon.
         let pixels = Double(width * height)
-        let dynamicBitrate = Int(min(45_000_000.0, max(6_000_000.0, pixels * 60.0 * 0.11)))
+        let dynamicBitrate = Int(min(22_500_000.0, max(3_000_000.0, pixels * 60.0 * 0.055)))
 
-        let videoSettings: [String: Any] = [
-            AVVideoCodecKey: AVVideoCodecType.h264,
+        let hevcSettings: [String: Any] = [
+            AVVideoCodecKey: AVVideoCodecType.hevc,
             AVVideoWidthKey: width,
             AVVideoHeightKey: height,
             AVVideoCompressionPropertiesKey: [
                 AVVideoAverageBitRateKey: dynamicBitrate,
                 AVVideoExpectedSourceFrameRateKey: 60,
-                AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel
+                AVVideoMaxKeyFrameIntervalKey: 120,
+                AVVideoProfileLevelKey: AVVideoProfileLevelHEVCMainAutoLevel
             ]
         ]
-        let vInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
-        vInput.expectsMediaDataInRealTime = true
-        if writer.canAdd(vInput) {
-            writer.add(vInput)
-            self.videoInput = vInput
+        let hevcInput = AVAssetWriterInput(mediaType: .video, outputSettings: hevcSettings)
+        hevcInput.expectsMediaDataInRealTime = true
+        if writer.canAdd(hevcInput) {
+            writer.add(hevcInput)
+            self.videoInput = hevcInput
+        } else {
+            // Fall back to H.264 on hardware without HEVC encoding.
+            let h264Bitrate = Int(min(45_000_000.0, max(6_000_000.0, pixels * 60.0 * 0.11)))
+            let h264Settings: [String: Any] = [
+                AVVideoCodecKey: AVVideoCodecType.h264,
+                AVVideoWidthKey: width,
+                AVVideoHeightKey: height,
+                AVVideoCompressionPropertiesKey: [
+                    AVVideoAverageBitRateKey: h264Bitrate,
+                    AVVideoExpectedSourceFrameRateKey: 60,
+                    AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel
+                ]
+            ]
+            let h264Input = AVAssetWriterInput(mediaType: .video, outputSettings: h264Settings)
+            h264Input.expectsMediaDataInRealTime = true
+            if writer.canAdd(h264Input) {
+                writer.add(h264Input)
+                self.videoInput = h264Input
+            }
         }
 
         let audioSettings: [String: Any] = [
