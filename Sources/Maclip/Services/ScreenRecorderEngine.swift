@@ -478,8 +478,10 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate {
             AVVideoCompressionPropertiesKey: [
                 AVVideoAverageBitRateKey: dynamicBitrate,
                 AVVideoExpectedSourceFrameRateKey: 60,
-                AVVideoMaxKeyFrameIntervalKey: 120,
-                AVVideoProfileLevelKey: AVVideoProfileLevelHEVCMainAutoLevel
+                AVVideoMaxKeyFrameIntervalKey: 120
+                // No AVVideoProfileLevelKey: there is no HEVC profile-level constant in
+                // AVFoundation (AVVideoProfileLevelHEVCMainAutoLevel does not exist);
+                // the encoder defaults to Main AutoLevel when it is unspecified.
             ]
         ]
         let hevcInput = AVAssetWriterInput(mediaType: .video, outputSettings: hevcSettings)
